@@ -8,7 +8,7 @@ hide footbox
 
 actor Руководитель as Manager
 boundary "GUI\nформа создания задачи" as GUI
-control "Taskly\n(фасад)" as Taskly
+control SessionService as Session
 control TaskService as Service
 database UserStorage as Users
 database TaskStorage as Storage
@@ -18,12 +18,10 @@ participant ProposedState as Proposed
 == Подготовка формы ==
 Manager -> GUI : открывает раздел «Задачи»,\nнажимает «Создать задачу»
 activate GUI
-GUI -> Taskly : GetEmployees()
-activate Taskly
-Taskly -> Users : GetEmployees()
-Users --> Taskly : список сотрудников
-Taskly --> GUI : список сотрудников
-deactivate Taskly
+GUI -> Users : GetEmployees()
+activate Users
+Users --> GUI : список сотрудников
+deactivate Users
 GUI --> Manager : форма новой задачи\n(поля + список исполнителей)
 
 == Заполнение формы ==
@@ -36,23 +34,24 @@ end
 
 == Сохранение задачи ==
 Manager -> GUI : нажимает «Сохранить»
-GUI -> Taskly : CreateTask(title, description,\ndeadline, assignee, files)
-activate Taskly
-Taskly -> Taskly : проверка прав:\nCurrentUser is Manager
+GUI -> Service : CreateTask(title, description,\ndeadline, assigneeId, files)
+activate Service
+Service -> Session : GetCurrentUser()
+activate Session
+Session --> Service : currentUser
+deactivate Session
+Service -> Service : проверка прав:\ncurrentUser is Manager
 
 alt пользователь не руководитель
-    Taskly --> GUI : отказ в доступе
+    Service --> GUI : отказ в доступе
     GUI --> Manager : сообщение об ошибке
 else руководитель
-    Taskly -> Service : CreateTask(...,\ncreator = CurrentUser, files)
-    activate Service
     Service -> Service : валидация обязательных полей
     alt поля не заполнены / дата в прошлом
-        Service --> Taskly : ошибка валидации
-        Taskly --> GUI : ошибка валидации
+        Service --> GUI : ошибка валидации
         GUI --> Manager : подсветка полей,\nвведенные данные сохранены
     else данные корректны
-        Service -> Task : new TaskItem(...,\nassignee, creator)
+        Service -> Task : new TaskItem(...,\nassigneeId, creatorId)
         activate Task
         Task -> Proposed : начальное состояние
         loop для каждого прикрепленного файла
@@ -62,15 +61,19 @@ else руководитель
         end
         Service -> Storage : AddTask(task)
         Storage --> Service : задача сохранена
-        Service --> Taskly : task
         deactivate Task
-        Taskly --> GUI : task
+        Service --> GUI : task
         GUI --> Manager : задача в списке созданных,\nстатус «Предложена»
     end
-    deactivate Service
 end
-deactivate Taskly
+deactivate Service
 deactivate GUI
+
+note right of Session
+  Сервис сессии контекста
+  «Пользователи и доступ»
+  возвращает текущего пользователя.
+end note
 
 note over Task, Proposed
   Новая задача всегда стартует
