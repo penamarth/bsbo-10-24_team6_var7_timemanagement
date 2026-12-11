@@ -36,16 +36,17 @@ end
 Manager -> GUI : нажимает «Сохранить»
 GUI -> Service : CreateTask(title, description,\ndeadline, assigneeId, files)
 activate Service
-Service -> Session : GetCurrentUser()
+Service -> Session : RequireRole(MANAGER)
 activate Session
-Session --> Service : currentUser
-deactivate Session
-Service -> Service : проверка прав:\ncurrentUser is Manager
 
 alt пользователь не руководитель
+    Session --> Service : исключение: нужна роль MANAGER
+    deactivate Session
     Service --> GUI : отказ в доступе
     GUI --> Manager : сообщение об ошибке
 else руководитель
+    Session --> Service : currentUser (роль MANAGER)
+    deactivate Session
     Service -> Service : валидация обязательных полей
     alt поля не заполнены / дата в прошлом
         Service --> GUI : ошибка валидации
@@ -71,8 +72,9 @@ deactivate GUI
 
 note right of Session
   Сервис сессии контекста
-  «Пользователи и доступ»
-  возвращает текущего пользователя.
+  «Пользователи и доступ»:
+  RequireRole() проверяет роль
+  текущего пользователя.
 end note
 
 note over Task, Proposed

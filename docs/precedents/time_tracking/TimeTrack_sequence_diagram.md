@@ -15,6 +15,7 @@ database TaskStorage as Tasks
 database TimeEntryStorage as Entries
 entity TaskItem as Task
 participant "state : ITaskState" as State
+participant "ITimeEntrySpecification" as Spec
 
 == Открытие вкладки ==
 Emp -> GUI : открывает вкладку «Учет времени»\nв карточке задания
@@ -57,9 +58,18 @@ Task -> State : CanLogTime()
 State --> Task : true только у ActiveState
 Task --> Service : bool
 deactivate Task
-Service -> Entries : GetByAuthorAndDate(author.Id, date)
-Entries --> Service : записи автора за этот день
-Service -> Service : проверки: поля заполнены, часы > 0,\nдата не старше 3 дней,\nсумма автора за дату + новые ≤ 8
+create entity TimeEntry as Entry
+Service -> Entry : new TimeEntry(taskId,\nauthorId, date, hours, activityType)
+loop для каждой спецификации (ITimeEntrySpecification)
+    Service -> Spec : IsSatisfiedBy(entry)
+    activate Spec
+    opt DailyLimitSpec
+        Spec -> Entries : GetByAuthorAndDate(authorId, date)
+        Entries --> Spec : записи автора за день
+    end
+    Spec --> Service : bool + ErrorMessage
+    deactivate Spec
+end
 
 alt не все поля заполнены / часы ≤ 0
     Service --> GUI : ошибка валидации
@@ -74,8 +84,6 @@ else лимит 8 ч превышен
     Service --> GUI : отказ
     GUI --> Emp : «за эту дату можно\nсписать еще X ч»
 else все проверки пройдены
-    create entity TimeEntry as Entry
-    Service -> Entry : new TimeEntry(taskId,\nauthorId, date, hours, activityType)
     Service -> Entries : AddEntry(entry)
     Entries --> Service : ok
     note over Service, Entries
@@ -105,6 +113,14 @@ note over Task, State
   Правило «списывать можно только на активную
   задачу» выражено через State: CanLogTime()
   возвращает true только у ActiveState.
+end note
+
+note over Service, Spec
+  Паттерн Specification: правила «часы > 0»,
+  «дата не старше 3 дней» и «лимит 8 ч/день»
+  вынесены в отдельные классы-спецификации.
+  Сервис перебирает их по очереди и при первом
+  отказе возвращает текст ошибки пользователю.
 end note
 
 @enduml

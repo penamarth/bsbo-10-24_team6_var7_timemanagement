@@ -54,7 +54,7 @@ activate VM
 
 VM -> Users : GetEmployees()
 activate Users
-Users --> VM : List<Employee>
+Users --> VM : List<User>
 deactivate Users
 VM -> View : Отображает список сотрудников
 
@@ -65,9 +65,9 @@ View -> VM : LoadWorkloadData(employeeId, weekStart)
 VM -> Service : GetWorkload(employeeId, weekStart)
 activate Service
 
-Service -> Session : GetCurrentUser()
+Service -> Session : RequireRole(MANAGER)
 activate Session
-Session --> Service : currentUser (проверка Manager)
+Session --> Service : currentUser (роль MANAGER)
 deactivate Session
 
 Service -> Tasks : GetByAssignee(employeeId)
