@@ -127,9 +127,9 @@ alt состояние ActiveState
     State -> Task : SetState(new DoneState())
     Task --> Service : статус «Завершена»
 else состояние ProposedState
-    State --> Service : исключение: сначала начать выполнение
+    State --> Service : отказ: сначала начать выполнение
 else состояние DoneState
-    State --> Service : исключение: задание уже завершено ранее
+    State --> Service : уже завершена
 end
 deactivate Task
 Service --> GUI : результат

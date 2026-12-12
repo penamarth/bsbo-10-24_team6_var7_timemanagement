@@ -58,63 +58,64 @@ activate Session
 alt текущая роль не MANAGER
     Session --> MainVM : исключение UnauthorizedAccessException
     deactivate Session
-    MainVM --> Manager : warning-окно «Недостаточно прав»\n(вкладка не открывается)
-else руководитель
+    MainVM --> Manager : warning-окно «Недостаточно прав»\n(вкладка не открывается, сценарий завершается)
+else роль MANAGER
     Session --> MainVM : currentUser (роль MANAGER)
     deactivate Session
-    MainVM -> VM : new WorkloadViewModel()
-    activate VM
-
-    == Инициализация ==
-    VM -> Users : GetEmployees()
-    activate Users
-    Users --> VM : список сотрудников
-    deactivate Users
-    VM -> VM : LoadWorkload()
-
-    == Загрузка данных ==
-    VM -> Service : GetWorkload(employeeId, weekStart)
-    activate Service
-    Service -> Session : RequireRole(MANAGER)
-    activate Session
-    Session --> Service : currentUser (роль MANAGER)
-    deactivate Session
-
-    Service -> Tasks : GetByAssignee(employeeId)
-    activate Tasks
-    Tasks --> Service : список задач сотрудника
-    deactivate Tasks
-
-    Service -> Entries : GetByAuthorAndPeriod(employeeId, weekStart, weekStart+6)
-    activate Entries
-    Entries --> Service : записи времени за неделю
-    deactivate Entries
-
-    loop для каждой задачи с записями за неделю
-        Service -> Service : группировка часов по дням
-        note right
-          Dictionary<DateOnly, double>,
-          задачи без записей пропускаются
-        end note
-    end
-
-    alt данные успешно получены
-        Service -> DTO : new WorkloadRow(...)
-        activate DTO
-        DTO --> Service : строки отчета
-        deactivate DTO
-        Service --> VM : IReadOnlyList<WorkloadRow>
-        deactivate Service
-        VM -> VM : Rows = new ObservableCollection(rows)\n+ расчет ChartData (подсветка > 8 ч)
-        VM --> Manager : отображает таблицу и график
-    else ошибка хранилища (Exception)
-        Tasks --> Service : Exception
-        Service --> VM : Exception
-        deactivate Service
-        VM --> Manager : ErrorMessage = текст ошибки
-    end
-    deactivate VM
 end
+
+MainVM -> VM : new WorkloadViewModel()
+activate VM
+
+== Инициализация [роль MANAGER] ==
+VM -> Users : GetEmployees()
+activate Users
+Users --> VM : список сотрудников
+deactivate Users
+VM -> VM : LoadWorkload()
+
+== Загрузка данных ==
+VM -> Service : GetWorkload(employeeId, weekStart)
+activate Service
+Service -> Session : RequireRole(MANAGER)
+activate Session
+Session --> Service : currentUser (роль MANAGER)
+deactivate Session
+
+Service -> Tasks : GetByAssignee(employeeId)
+activate Tasks
+Tasks --> Service : список задач сотрудника
+deactivate Tasks
+
+Service -> Entries : GetByAuthorAndPeriod(employeeId, weekStart, weekStart+6)
+activate Entries
+Entries --> Service : записи времени за неделю
+deactivate Entries
+
+loop для каждой задачи с записями за неделю
+    Service -> Service : группировка часов по дням
+    note right
+      Dictionary<DateOnly, double>,
+      задачи без записей пропускаются
+    end note
+end
+
+alt данные успешно получены
+    Service -> DTO : new WorkloadRow(...)
+    activate DTO
+    DTO --> Service : строки отчета
+    deactivate DTO
+    Service --> VM : IReadOnlyList<WorkloadRow>
+    deactivate Service
+    VM -> VM : Rows = new ObservableCollection(rows)\n+ расчет ChartData (подсветка > 8 ч)
+    VM --> Manager : отображает таблицу и график
+else ошибка хранилища (Exception)
+    Tasks --> Service : Exception
+    Service --> VM : Exception
+    deactivate Service
+    VM --> Manager : ErrorMessage = текст ошибки
+end
+deactivate VM
 deactivate MainVM
 
 @enduml

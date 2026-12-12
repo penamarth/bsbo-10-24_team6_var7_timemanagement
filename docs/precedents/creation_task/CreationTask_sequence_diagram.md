@@ -24,74 +24,74 @@ activate Session
 alt текущая роль не MANAGER
     Session --> GUI : исключение UnauthorizedAccessException
     deactivate Session
-    GUI --> Manager : warning-окно «Недостаточно прав»\n(форма не открывается)
-else руководитель
+    GUI --> Manager : warning-окно «Недостаточно прав»\n(форма не открывается, сценарий завершается)
+else роль MANAGER
     Session --> GUI : currentUser (роль MANAGER)
     deactivate Session
+end
 
-    == Подготовка формы ==
-    GUI -> Users : GetEmployees()
-    activate Users
-    Users --> GUI : список сотрудников
-    deactivate Users
-    GUI --> Manager : форма новой задачи\n(поля + список исполнителей)
+== Подготовка формы [роль MANAGER] ==
+GUI -> Users : GetEmployees()
+activate Users
+Users --> GUI : список сотрудников
+deactivate Users
+GUI --> Manager : форма новой задачи\n(поля + список исполнителей)
 
-    == Заполнение формы ==
-    Manager -> GUI : заполняет название, описание,\nсрок, выбирает исполнителя
+== Заполнение формы ==
+Manager -> GUI : заполняет название, описание,\nсрок, выбирает исполнителя
 
-    opt прикрепление файлов
-        Manager -> GUI : «Прикрепить файл»
-        GUI --> Manager : список прикрепленных файлов
-    end
+opt прикрепление файлов
+    Manager -> GUI : «Прикрепить файл»
+    GUI --> Manager : список прикрепленных файлов
+end
 
-    == Сохранение задачи ==
-    Manager -> GUI : нажимает «Сохранить»
-    GUI -> Service : CreateTask(title, description,\ndeadline, assigneeId, files)
-    activate Service
-    Service -> Session : RequireRole(MANAGER)
-    activate Session
-    Session --> Service : currentUser (роль MANAGER)
-    deactivate Session
-    Service -> Service : валидация обязательных полей,\nпроверка дубликата названия
+== Сохранение задачи ==
+Manager -> GUI : нажимает «Сохранить»
+GUI -> Service : CreateTask(title, description,\ndeadline, assigneeId, files)
+activate Service
+Service -> Session : RequireRole(MANAGER)
+activate Session
+Session --> Service : currentUser (роль MANAGER)
+deactivate Session
+Service -> Service : валидация обязательных полей,\nпроверка дубликата названия
 
-    alt поля не заполнены / дата в прошлом
-        Service --> GUI : ошибка валидации
-        GUI --> Manager : сообщение об ошибке,\nвведенные данные сохранены
-    else найдена задача с таким названием
-        Service --> GUI : DuplicateTaskTitleException
-        GUI --> Manager : диалог «Создать задачу\nс таким названием?»
-        alt руководитель отменяет
-            GUI --> Manager : форма остается открытой,\nзадача не создается
-        else руководитель подтверждает
-            GUI -> Service : CreateTask(...,\nallowDuplicate = true)
-            activate Service
-            Service -> Task : new TaskItem(...,\nassigneeId, creatorId)
-            loop для каждого прикрепленного файла
-                Service -> Task : AddAttachment(att)
-            end
-            Service -> Storage : AddTask(task)
-            Storage --> Service : задача сохранена
-            Service --> GUI : task
-            deactivate Service
-            GUI --> Manager : задача в списке созданных
-        end
-    else данные корректны
+alt поля не заполнены / дата в прошлом
+    Service --> GUI : ошибка валидации
+    GUI --> Manager : сообщение об ошибке,\nвведенные данные сохранены
+else найдена задача с таким названием
+    Service --> GUI : DuplicateTaskTitleException
+    GUI --> Manager : диалог «Создать задачу\nс таким названием?»
+    alt руководитель отменяет
+        GUI --> Manager : форма остается открытой,\nзадача не создается
+    else руководитель подтверждает
+        GUI -> Service : CreateTask(...,\nallowDuplicate = true)
+        activate Service
         Service -> Task : new TaskItem(...,\nassigneeId, creatorId)
-        activate Task
-        Task -> Proposed : начальное состояние
         loop для каждого прикрепленного файла
-            create entity Attachment as Att
-            Service -> Att : new Attachment(file)
             Service -> Task : AddAttachment(att)
         end
         Service -> Storage : AddTask(task)
         Storage --> Service : задача сохранена
-        deactivate Task
         Service --> GUI : task
-        GUI --> Manager : задача в списке созданных,\nстатус «Предложена»
+        deactivate Service
+        GUI --> Manager : задача в списке созданных
     end
-    deactivate Service
+else данные корректны
+    Service -> Task : new TaskItem(...,\nassigneeId, creatorId)
+    activate Task
+    Task -> Proposed : начальное состояние
+    loop для каждого прикрепленного файла
+        create entity Attachment as Att
+        Service -> Att : new Attachment(file)
+        Service -> Task : AddAttachment(att)
+    end
+    Service -> Storage : AddTask(task)
+    Storage --> Service : задача сохранена
+    deactivate Task
+    Service --> GUI : task
+    GUI --> Manager : задача в списке созданных,\nстатус «Предложена»
 end
+deactivate Service
 deactivate GUI
 
 note right of Session
