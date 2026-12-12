@@ -11,6 +11,7 @@ boundary "GUI\nсписок и карточка задания" as GUI
 control SessionService as Session
 control TaskService as Service
 database TaskStorage as Storage
+database UserStorage as Users
 entity TaskItem as Task
 participant "state : ITaskState" as State
 
@@ -28,10 +29,17 @@ Storage --> Service : список заданий
 Service --> GUI : задания
 deactivate Service
 
+loop для каждой задачи в списке
+    GUI -> Users : GetUser(AssigneeId)
+    activate Users
+    Users --> GUI : ФИО исполнителя
+    deactivate Users
+end
+
 alt список пуст
     GUI --> Emp : сообщение «нет назначенных заданий»
 else есть задания
-    GUI --> Emp : список: название, срок, статус
+    GUI --> Emp : список: название, статус,\nисполнитель, срок
 end
 
 == Открытие карточки ==
@@ -72,12 +80,7 @@ GUI --> Emp : обновленный статус
 
 == Уточнение задания ==
 opt редактирование описания
-    Emp -> GUI : «Редактировать описание»,\nвносит изменения, подтверждает
-    note right of GUI
-      При отмене редактирования
-      вызовов нет — форма
-      просто закрывается.
-    end note
+    Emp -> GUI : изменяет текст описания\nв карточке, «Сохранить описание»
     GUI -> Service : EditDescription(taskId, text)
     activate Service
     Service -> Storage : GetTask(taskId)
@@ -90,7 +93,7 @@ opt редактирование описания
     end note
     Service --> GUI : ok
     deactivate Service
-    GUI --> Emp : обновленное описание
+    GUI --> Emp : обновленное описание в карточке
 end
 
 opt добавление файлов
@@ -124,9 +127,9 @@ alt состояние ActiveState
     State -> Task : SetState(new DoneState())
     Task --> Service : статус «Завершена»
 else состояние ProposedState
-    State --> Service : отказ: сначала начать выполнение
+    State --> Service : исключение: сначала начать выполнение
 else состояние DoneState
-    State --> Service : уже завершена
+    State --> Service : исключение: задание уже завершено ранее
 end
 deactivate Task
 Service --> GUI : результат

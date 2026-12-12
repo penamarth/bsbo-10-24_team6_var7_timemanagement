@@ -57,6 +57,24 @@ else руководитель
     alt поля не заполнены / дата в прошлом
         Service --> GUI : ошибка валидации
         GUI --> Manager : сообщение об ошибке,\nвведенные данные сохранены
+    else найдена задача с таким названием
+        Service --> GUI : DuplicateTaskTitleException
+        GUI --> Manager : диалог «Создать задачу\nс таким названием?»
+        alt руководитель отменяет
+            GUI --> Manager : форма остается открытой,\nзадача не создается
+        else руководитель подтверждает
+            GUI -> Service : CreateTask(...,\nallowDuplicate = true)
+            activate Service
+            Service -> Task : new TaskItem(...,\nassigneeId, creatorId)
+            loop для каждого прикрепленного файла
+                Service -> Task : AddAttachment(att)
+            end
+            Service -> Storage : AddTask(task)
+            Storage --> Service : задача сохранена
+            Service --> GUI : task
+            deactivate Service
+            GUI --> Manager : задача в списке созданных
+        end
     else данные корректны
         Service -> Task : new TaskItem(...,\nassigneeId, creatorId)
         activate Task
