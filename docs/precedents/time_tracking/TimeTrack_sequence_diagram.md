@@ -17,8 +17,8 @@ entity TaskItem as Task
 participant "state : ITaskState" as State
 participant "ITimeEntrySpecification" as Spec
 
-== Открытие вкладки ==
-Emp -> GUI : открывает вкладку «Учет времени»\nв карточке задания
+== Открытие карточки и вкладки ==
+Emp -> GUI : выбирает задание в списке\nи открывает вкладку «Учет времени»
 activate GUI
 GUI -> Service : GetTimeEntries(taskId)
 activate Service
@@ -101,11 +101,24 @@ opt удаление ошибочной записи
     Emp -> GUI : выбирает запись, «Удалить»
     GUI -> Service : DeleteTimeEntry(taskId, entryId)
     activate Service
-    Service -> Entries : RemoveEntry(entryId)
-    Entries --> Service : ok
-    Service --> GUI : обновленная таблица
+    Service -> Entries : GetByTask(taskId)
+    Entries --> Service : запись времени
+    Service -> Session : RequireSelfOrManager(authorId)
+    activate Session
+    alt текущий пользователь не автор и не руководитель
+        Session --> Service : исключение UnauthorizedAccessException
+        deactivate Session
+        Service --> GUI : отказ в доступе
+        GUI --> Emp : сообщение об ошибке
+    else автор или руководитель
+        Session --> Service : ok
+        deactivate Session
+        Service -> Entries : RemoveEntry(entryId)
+        Entries --> Service : ok
+        Service --> GUI : обновленная таблица
+        GUI --> Emp : запись убрана,\nсумма пересчитана
+    end
     deactivate Service
-    GUI --> Emp : запись убрана,\nсумма пересчитана
 end
 deactivate GUI
 

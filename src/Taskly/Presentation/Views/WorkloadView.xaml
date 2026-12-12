@@ -103,7 +103,7 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <GroupBox Grid.Row="4" Header="График загруженности по дням (красным — переработка &gt; 8 ч)" Padding="10">
+        <GroupBox Grid.Row="4" Header="График загруженности по дням" Padding="10">
             <Grid>
                 <TextBlock Text="{Binding EmptyMessage}"
                            Foreground="Gray"

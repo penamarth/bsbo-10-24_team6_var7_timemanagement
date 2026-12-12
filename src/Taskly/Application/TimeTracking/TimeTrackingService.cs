@@ -1,7 +1,7 @@
 using Taskly.Application.TimeTracking.Specifications;
 using Taskly.Application.Users;
 using Taskly.Domain.TimeTracking;
-using Taskly.Domain.Users;
+using Taskly.Infrastructure.Logging;
 using Taskly.Infrastructure.Storage;
 
 namespace Taskly.Application.TimeTracking;
@@ -28,33 +28,55 @@ public class TimeTrackingService
 
     public void LogTime(Guid taskId, DateOnly date, double hours, ActivityType activityType)
     {
-        var author = _session.GetCurrentUser();
-        var task = _tasks.GetTask(taskId);
-
-        if (!task.CanLogTime())
-            throw new InvalidOperationException("Списывать время можно только на задание в работе.");
-
-        var entry = new TimeEntry(taskId, author.Id, date, hours, activityType);
-        foreach (var spec in _specifications)
+        using var _ = CallTrace.Enter($"TimeTrackingService.LogTime(task={taskId}, date={date:dd.MM.yyyy}, hours={hours}, type={activityType})");
+        try
         {
-            if (!spec.IsSatisfiedBy(entry))
-                throw new InvalidOperationException(spec.GetErrorMessage(entry));
-        }
+            var author = _session.GetCurrentUser();
+            var task = _tasks.GetTask(taskId);
 
-        _entries.AddEntry(entry);
+            if (!task.CanLogTime())
+                throw new InvalidOperationException("Списывать время можно только на задание в работе.");
+            CallTrace.WriteLine($"{"", 0}↳ TaskItem.CanLogTime() → true ({task.Status})");
+
+            var entry = new TimeEntry(taskId, author.Id, date, hours, activityType);
+            foreach (var spec in _specifications)
+            {
+                using var __ = CallTrace.Enter($"Проверка {spec.GetType().Name}");
+                if (!spec.IsSatisfiedBy(entry))
+                    throw new InvalidOperationException(spec.GetErrorMessage(entry));
+            }
+
+            _entries.AddEntry(entry);
+        }
+        catch (Exception ex)
+        {
+            CallTrace.Error(ex);
+            throw;
+        }
     }
 
     public void DeleteTimeEntry(Guid taskId, Guid entryId)
     {
-        var currentUser = _session.GetCurrentUser();
-        var entry = _entries.GetByTask(taskId).FirstOrDefault(e => e.Id == entryId)
-            ?? throw new KeyNotFoundException("Запись времени не найдена.");
+        using var _ = CallTrace.Enter($"TimeTrackingService.DeleteTimeEntry(task={taskId}, entry={entryId})");
+        try
+        {
+            var entry = _entries.GetByTask(taskId).FirstOrDefault(e => e.Id == entryId)
+                ?? throw new KeyNotFoundException("Запись времени не найдена.");
 
-        if (entry.AuthorId != currentUser.Id && currentUser.Role != Role.MANAGER)
-            throw new UnauthorizedAccessException("Можно удалить только собственную запись.");
+            _session.RequireSelfOrManager(entry.AuthorId);
 
-        _entries.RemoveEntry(entryId);
+            _entries.RemoveEntry(entryId);
+        }
+        catch (Exception ex)
+        {
+            CallTrace.Error(ex);
+            throw;
+        }
     }
 
-    public IReadOnlyList<TimeEntry> GetTimeEntries(Guid taskId) => _entries.GetByTask(taskId);
+    public IReadOnlyList<TimeEntry> GetTimeEntries(Guid taskId)
+    {
+        using var _ = CallTrace.Enter($"TimeTrackingService.GetTimeEntries({taskId})");
+        return _entries.GetByTask(taskId);
+    }
 }

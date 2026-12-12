@@ -35,79 +35,87 @@ Manager --> UC2
 
 ```plantuml
 @startuml
-skinparam style strictuml
+title UC2. Мониторинг загруженности — диаграмма последовательности
 autonumber
+hide footbox
 
 actor "Руководитель" as Manager
-participant "WorkloadView\n(UI)" as View
-participant "WorkloadViewModel\n(MVVM)" as VM
+participant "MainViewModel" as MainVM
+participant "WorkloadViewModel" as VM
 participant "SessionService" as Session
-participant "WorkloadService\n(Сервис)" as Service
+participant "WorkloadService" as Service
 participant "UserStorage" as Users
 participant "TaskStorage" as Tasks
 participant "TimeEntryStorage" as Entries
 participant "WorkloadRow\n(DTO)" as DTO
 
-Manager -> View : Открывает вкладку "Мониторинг загруженности"
-View -> VM : Initialize()
-activate VM
-
-VM -> Users : GetEmployees()
-activate Users
-Users --> VM : List<User>
-deactivate Users
-VM -> View : Отображает список сотрудников
-
-Manager -> View : Выбирает сотрудника и неделю
-View -> VM : SelectedEmployee (setter)
-View -> VM : LoadWorkloadData(employeeId, weekStart)
-
-VM -> Service : GetWorkload(employeeId, weekStart)
-activate Service
-
-Service -> Session : RequireRole(MANAGER)
+== Проверка прав при нажатии ==
+Manager -> MainVM : нажимает «Мониторинг загруженности»
+activate MainVM
+MainVM -> Session : RequireRole(MANAGER)
 activate Session
-Session --> Service : currentUser (роль MANAGER)
-deactivate Session
 
-Service -> Tasks : GetByAssignee(employeeId)
-activate Tasks
-Tasks --> Service : List<TaskItem>
-deactivate Tasks
+alt текущая роль не MANAGER
+    Session --> MainVM : исключение UnauthorizedAccessException
+    deactivate Session
+    MainVM --> Manager : warning-окно «Недостаточно прав»\n(вкладка не открывается)
+else руководитель
+    Session --> MainVM : currentUser (роль MANAGER)
+    deactivate Session
+    MainVM -> VM : new WorkloadViewModel()
+    activate VM
 
-Service -> Entries : GetByAuthorAndPeriod(employeeId, weekStart, weekStart+6)
-activate Entries
-Entries --> Service : List<TimeEntry>
-deactivate Entries
+    == Инициализация ==
+    VM -> Users : GetEmployees()
+    activate Users
+    Users --> VM : список сотрудников
+    deactivate Users
+    VM -> VM : LoadWorkload()
 
-loop Для каждой задачи (TaskItem)
-    Service -> Service : Агрегация часов TimeEntry за неделю
-    note right: Группировка часов по дням\n(Dictionary<DateOnly, double>)
+    == Загрузка данных ==
+    VM -> Service : GetWorkload(employeeId, weekStart)
+    activate Service
+    Service -> Session : RequireRole(MANAGER)
+    activate Session
+    Session --> Service : currentUser (роль MANAGER)
+    deactivate Session
+
+    Service -> Tasks : GetByAssignee(employeeId)
+    activate Tasks
+    Tasks --> Service : список задач сотрудника
+    deactivate Tasks
+
+    Service -> Entries : GetByAuthorAndPeriod(employeeId, weekStart, weekStart+6)
+    activate Entries
+    Entries --> Service : записи времени за неделю
+    deactivate Entries
+
+    loop для каждой задачи с записями за неделю
+        Service -> Service : группировка часов по дням
+        note right
+          Dictionary<DateOnly, double>,
+          задачи без записей пропускаются
+        end note
+    end
+
+    alt данные успешно получены
+        Service -> DTO : new WorkloadRow(...)
+        activate DTO
+        DTO --> Service : строки отчета
+        deactivate DTO
+        Service --> VM : IReadOnlyList<WorkloadRow>
+        deactivate Service
+        VM -> VM : Rows = new ObservableCollection(rows)\n+ расчет ChartData (подсветка > 8 ч)
+        VM --> Manager : отображает таблицу и график
+    else ошибка хранилища (Exception)
+        Tasks --> Service : Exception
+        Service --> VM : Exception
+        deactivate Service
+        VM --> Manager : ErrorMessage = текст ошибки
+    end
+    deactivate VM
 end
-
-alt Данные успешно получены
-    Service -> DTO : Создать WorkloadRow(...)
-    activate DTO
-    DTO --> Service : WorkloadRow instance
-    deactivate DTO
-
-    Service --> VM : IReadOnlyList<WorkloadRow>
-    deactivate Service
-
-    VM -> VM : Tasks = new ObservableCollection(rows)
-    VM -> VM : CalculateChartData()
-    VM -> View : OnPropertyChanged("Tasks")
-    View --> Manager : Отображает таблицу и график
-
-else Ошибка хранилища (Exception)
-    Tasks --> Service : Exception
-    Service --> VM : Exception
-    deactivate Service
-    VM -> VM : ErrorMessage = "Ошибка загрузки данных"
-    VM -> View : OnPropertyChanged("ErrorMessage")
-    View --> Manager : Показывает сообщение об ошибке
-end
-deactivate VM
+deactivate MainVM
 
 @enduml
 ```

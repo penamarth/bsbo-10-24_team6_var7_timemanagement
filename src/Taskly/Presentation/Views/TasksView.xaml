@@ -4,7 +4,7 @@
              xmlns:views="clr-namespace:Taskly.Presentation.Views">
     <Grid Margin="12">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="320" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -12,9 +12,14 @@
             <Button DockPanel.Dock="Top"
                     Content="Создать задачу"
                     Command="{Binding CreateTaskCommand}"
-                    Visibility="{Binding CanCreateTask, Converter={StaticResource BooleanToVisibilityConverter}}"
                     Padding="10,6"
                     Margin="0,0,0,8" />
+
+            <TextBlock DockPanel.Dock="Top"
+                       Text="{Binding ErrorMessage}"
+                       Foreground="IndianRed"
+                       Margin="0,0,0,6"
+                       TextWrapping="Wrap" />
 
             <TextBlock DockPanel.Dock="Top"
                        Text="{Binding EmptyMessage}"
@@ -30,9 +35,10 @@
                             <TextBlock Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                 <TextBlock Text="{Binding Status, Mode=OneWay}" Foreground="Gray" />
-                                <TextBlock Text=" | до " Foreground="Gray" />
-                                <TextBlock Text="{Binding Deadline, StringFormat=dd.MM.yyyy, Mode=OneWay}" Foreground="Gray" />
+                                <TextBlock Text=" | " Foreground="Gray" />
+                                <TextBlock Text="{Binding AssigneeName, Mode=OneWay}" Foreground="Gray" />
                             </StackPanel>
+                            <TextBlock Text="{Binding Deadline, StringFormat='до dd.MM.yyyy', Mode=OneWay}" Foreground="Gray" Margin="0,2,0,0" />
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -49,13 +55,15 @@
 
             <TextBlock Text="{Binding SelectedTitle, Mode=OneWay}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,8">
-                <TextBlock Text="{Binding SelectedStatus, Mode=OneWay}" FontWeight="SemiBold" Margin="0,0,16,0" />
-                <TextBlock Text="Срок: " />
-                <TextBlock Text="{Binding SelectedDeadline, StringFormat=dd.MM.yyyy, Mode=OneWay}" Margin="0,0,16,0" />
-                <Button Content="Начать выполнение" Command="{Binding ActivateCommand}" Margin="0,0,8,0" Padding="10,4" />
-                <Button Content="Завершить задание" Command="{Binding CompleteCommand}" Padding="10,4" />
-            </StackPanel>
+            <WrapPanel Grid.Row="1" Margin="0,6,0,8">
+                <TextBlock Text="{Binding SelectedStatus, Mode=OneWay}" FontWeight="SemiBold" Margin="0,0,16,4" />
+                <TextBlock Text="Исполнитель: " Margin="0,0,4,4" />
+                <TextBlock Text="{Binding SelectedAssigneeName, Mode=OneWay}" FontWeight="SemiBold" Margin="0,0,16,4" />
+                <TextBlock Text="Срок: " Margin="0,0,4,4" />
+                <TextBlock Text="{Binding SelectedDeadline, StringFormat=dd.MM.yyyy, Mode=OneWay}" Margin="0,0,16,4" />
+                <Button Content="Начать выполнение" Command="{Binding ActivateCommand}" Margin="0,0,8,4" Padding="10,4" />
+                <Button Content="Завершить задание" Command="{Binding CompleteCommand}" Margin="0,0,0,4" Padding="10,4" />
+            </WrapPanel>
 
             <TabControl Grid.Row="2" Visibility="{Binding HasSelectedTask, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TabItem Header="Описание и файлы">

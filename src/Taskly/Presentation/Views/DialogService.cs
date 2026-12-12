@@ -22,6 +22,9 @@ public class DialogService : IDialogService
     public void ShowError(string message) =>
         MessageBox.Show(message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
 
+    public void ShowWarning(string message) =>
+        MessageBox.Show(message, "Недостаточно прав", MessageBoxButton.OK, MessageBoxImage.Warning);
+
     public void ShowCreateTaskDialog(CreateTaskViewModel viewModel)
     {
         var window = new CreateTaskWindow(viewModel)

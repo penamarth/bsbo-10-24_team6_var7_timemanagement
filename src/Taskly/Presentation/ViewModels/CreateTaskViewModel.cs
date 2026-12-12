@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Taskly.Application.Tasks;
 using Taskly.Domain.Tasks;
 using Taskly.Domain.Users;
+using Taskly.Infrastructure.Logging;
 using Taskly.Infrastructure.Storage;
 
 namespace Taskly.Presentation.ViewModels;
@@ -86,6 +87,7 @@ public class CreateTaskViewModel : ViewModelBase
 
     private void Save()
     {
+        using var _ = CallTrace.Enter("GUI → CreateTaskViewModel.Save");
         ErrorMessage = string.Empty;
         if (SelectedAssignee is null)
         {
@@ -100,6 +102,7 @@ public class CreateTaskViewModel : ViewModelBase
         }
         catch (DuplicateTaskTitleException ex)
         {
+            CallTrace.Error(ex);
             if (_dialogs.Confirm($"{ex.Message}\nСоздать задачу с таким названием?", "Возможный дубликат"))
             {
                 CreatedTask = _taskService.CreateTask(Title, Description, Deadline, SelectedAssignee.Id, Files.ToList(), allowDuplicate: true);
@@ -108,6 +111,7 @@ public class CreateTaskViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            CallTrace.Error(ex);
             ErrorMessage = ex.Message;
         }
     }

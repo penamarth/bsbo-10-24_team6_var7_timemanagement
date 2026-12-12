@@ -1,4 +1,5 @@
 using Taskly.Domain.Users;
+using Taskly.Infrastructure.Logging;
 using Taskly.Infrastructure.Storage;
 
 namespace Taskly.Application.Users;
@@ -16,17 +17,45 @@ public class SessionService
 
     public void Login(Guid userId)
     {
+        using var _ = CallTrace.Enter($"SessionService.Login({userId})");
         CurrentUser = _userStorage.GetUser(userId);
     }
 
-    public User GetCurrentUser() =>
-        CurrentUser ?? throw new InvalidOperationException("Пользователь не вошел в систему.");
+    public User GetCurrentUser()
+    {
+        using var _ = CallTrace.Enter("SessionService.GetCurrentUser()");
+        if (CurrentUser is null)
+        {
+            var ex = new InvalidOperationException("Пользователь не вошел в систему.");
+            CallTrace.Error(ex);
+            throw ex;
+        }
+        return CurrentUser;
+    }
 
     public User RequireRole(Role role)
     {
+        using var _ = CallTrace.Enter($"SessionService.RequireRole({role})");
         var user = GetCurrentUser();
         if (user.Role != role)
-            throw new UnauthorizedAccessException($"Требуется роль {role}.");
+        {
+            var ex = new UnauthorizedAccessException($"Операция доступна только для роли {role}. Текущая роль: {user.Role}.");
+            CallTrace.Error(ex);
+            throw ex;
+        }
+        return user;
+    }
+
+    public User RequireSelfOrManager(Guid authorId)
+    {
+        using var _ = CallTrace.Enter($"SessionService.RequireSelfOrManager({authorId})");
+        var user = GetCurrentUser();
+        if (user.Id != authorId && user.Role != Role.MANAGER)
+        {
+            var ex = new UnauthorizedAccessException("Операция доступна только автору записи или руководителю.");
+            CallTrace.Error(ex);
+            throw ex;
+        }
         return user;
     }
 }

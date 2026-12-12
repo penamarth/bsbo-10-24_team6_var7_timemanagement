@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Taskly.Application.Reporting;
 using Taskly.Domain.Users;
+using Taskly.Infrastructure.Logging;
 using Taskly.Infrastructure.Storage;
 
 namespace Taskly.Presentation.ViewModels;
@@ -66,6 +67,7 @@ public class ReportsViewModel : ViewModelBase
 
     private void Generate()
     {
+        using var _ = CallTrace.Enter($"GUI → ReportsViewModel.Generate({From:dd.MM.yyyy}–{To:dd.MM.yyyy}, {SelectedEmployee?.Name})");
         Rows.Clear();
         ErrorMessage = string.Empty;
 
@@ -83,6 +85,7 @@ public class ReportsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            CallTrace.Error(ex);
             SummaryText = string.Empty;
             ErrorMessage = ex.Message;
         }

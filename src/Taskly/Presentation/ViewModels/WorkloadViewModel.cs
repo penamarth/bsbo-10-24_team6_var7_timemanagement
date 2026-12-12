@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Media;
 using Taskly.Application.Reporting;
 using Taskly.Domain.Users;
+using Taskly.Infrastructure.Logging;
 using Taskly.Infrastructure.Storage;
 
 namespace Taskly.Presentation.ViewModels;
@@ -68,6 +69,7 @@ public class WorkloadViewModel : ViewModelBase
 
     private void LoadWorkload()
     {
+        using var _ = CallTrace.Enter($"GUI → WorkloadViewModel.LoadWorkload({SelectedEmployee?.Name}, {WeekStart:dd.MM.yyyy})");
         Rows.Clear();
         ChartData.Clear();
         ErrorMessage = string.Empty;
@@ -103,6 +105,7 @@ public class WorkloadViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            CallTrace.Error(ex);
             ErrorMessage = ex.Message;
         }
     }

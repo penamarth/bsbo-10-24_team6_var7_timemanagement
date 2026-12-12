@@ -1,4 +1,5 @@
 using Taskly.Domain.TimeTracking;
+using Taskly.Infrastructure.Logging;
 using Taskly.Infrastructure.Storage;
 
 namespace Taskly.Application.TimeTracking.Specifications;
@@ -15,8 +16,12 @@ public class DailyLimitSpec : ITimeEntrySpecification
         MaxHoursPerDay = maxHoursPerDay;
     }
 
-    public bool IsSatisfiedBy(TimeEntry entry) =>
-        GetUsedHours(entry) + entry.Hours <= MaxHoursPerDay;
+    public bool IsSatisfiedBy(TimeEntry entry)
+    {
+        var used = GetUsedHours(entry);
+        CallTrace.WriteLine($"{"", 0}↳ За день уже списано {used:0.##} ч + {entry.Hours:0.##} ч (лимит {MaxHoursPerDay:0.##} ч)");
+        return used + entry.Hours <= MaxHoursPerDay;
+    }
 
     public string GetErrorMessage(TimeEntry entry)
     {

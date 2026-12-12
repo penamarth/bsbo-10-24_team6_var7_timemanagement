@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Taskly.Application.TimeTracking;
 using Taskly.Domain.Tasks;
 using Taskly.Domain.TimeTracking;
+using Taskly.Infrastructure.Logging;
 using Taskly.Infrastructure.Storage;
 
 namespace Taskly.Presentation.ViewModels;
@@ -78,6 +79,7 @@ public class TimeTrackingViewModel : ViewModelBase
 
     public void Load(TaskItem? task)
     {
+        using var _ = CallTrace.Enter($"TimeTrackingViewModel.Load({task?.Title ?? "null"})");
         _task = task;
         Entries.Clear();
         ErrorMessage = string.Empty;
@@ -95,6 +97,7 @@ public class TimeTrackingViewModel : ViewModelBase
 
     private void AddEntry()
     {
+        using var _ = CallTrace.Enter("GUI → TimeTrackingViewModel.AddEntry");
         ErrorMessage = string.Empty;
         if (_task is null)
             return;
@@ -113,12 +116,14 @@ public class TimeTrackingViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            CallTrace.Error(ex);
             ErrorMessage = ex.Message;
         }
     }
 
     private void DeleteEntry()
     {
+        using var _ = CallTrace.Enter("GUI → TimeTrackingViewModel.DeleteEntry");
         ErrorMessage = string.Empty;
         if (_task is null || SelectedEntry is null)
             return;
@@ -130,6 +135,7 @@ public class TimeTrackingViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            CallTrace.Error(ex);
             ErrorMessage = ex.Message;
         }
     }

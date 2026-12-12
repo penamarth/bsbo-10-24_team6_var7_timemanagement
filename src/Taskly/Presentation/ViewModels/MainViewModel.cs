@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Taskly.Domain.Users;
 using Taskly.Infrastructure;
+using Taskly.Infrastructure.Logging;
 
 namespace Taskly.Presentation.ViewModels;
 
@@ -19,13 +20,37 @@ public class MainViewModel : ViewModelBase
         _root = root;
         _dialogs = dialogs;
 
+        CallTrace.WriteLine($"=== Запуск Taskly | лог вызовов: {CallTrace.FilePath} ===");
+
         foreach (var user in root.Users.GetAll())
             Users.Add(user);
 
-        ShowMyTasksCommand = new RelayCommand(() => CurrentViewModel = CreateTasksViewModel(_dialogs, showCreated: false));
-        ShowCreatedTasksCommand = new RelayCommand(() => CurrentViewModel = CreateTasksViewModel(_dialogs, showCreated: true), () => IsManager);
-        ShowWorkloadCommand = new RelayCommand(() => CurrentViewModel = new WorkloadViewModel(_root.Workload, _root.Users), () => IsManager);
-        ShowReportsCommand = new RelayCommand(() => CurrentViewModel = new ReportsViewModel(_root.Reports, _root.Users), () => IsManager);
+        ShowMyTasksCommand = new RelayCommand(() =>
+        {
+            using var _ = CallTrace.Enter("GUI → MainViewModel.ShowMyTasks");
+            CurrentViewModel = CreateTasksViewModel(_dialogs, showCreated: false);
+        });
+        ShowCreatedTasksCommand = new RelayCommand(() =>
+        {
+            using var _ = CallTrace.Enter("GUI → MainViewModel.ShowCreatedTasks");
+            if (!EnsureManagerAccess())
+                return;
+            CurrentViewModel = CreateTasksViewModel(_dialogs, showCreated: true);
+        });
+        ShowWorkloadCommand = new RelayCommand(() =>
+        {
+            using var _ = CallTrace.Enter("GUI → MainViewModel.ShowWorkload");
+            if (!EnsureManagerAccess())
+                return;
+            CurrentViewModel = new WorkloadViewModel(_root.Workload, _root.Users);
+        });
+        ShowReportsCommand = new RelayCommand(() =>
+        {
+            using var _ = CallTrace.Enter("GUI → MainViewModel.ShowReports");
+            if (!EnsureManagerAccess())
+                return;
+            CurrentViewModel = new ReportsViewModel(_root.Reports, _root.Users);
+        });
 
         _selectedUser = Users.FirstOrDefault();
         if (_selectedUser is not null)
@@ -43,6 +68,7 @@ public class MainViewModel : ViewModelBase
         {
             if (SetProperty(ref _selectedUser, value) && value is not null)
             {
+                using var _ = CallTrace.Enter($"GUI → MainViewModel.SelectedUser = {value.Name}");
                 _root.Session.Login(value.Id);
                 OnPropertyChanged(nameof(IsManager));
                 OnPropertyChanged(nameof(RoleText));
@@ -66,8 +92,23 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowReportsCommand { get; }
 
     private TasksViewModel CreateTasksViewModel(IDialogService dialogs, bool showCreated) =>
-        new(_root.Tasks, _root.TimeTracking, _root.Users, dialogs, showCreated);
+        new(_root.Tasks, _root.TimeTracking, _root.Session, _root.Users, dialogs, showCreated);
 
     private ViewModelBase CreateTasksViewModelForCurrentUser() =>
         CreateTasksViewModel(_dialogs, showCreated: false);
+
+    private bool EnsureManagerAccess()
+    {
+        try
+        {
+            _root.Session.RequireRole(Role.MANAGER);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CallTrace.Error(ex);
+            _dialogs.ShowWarning(ex.Message);
+            return false;
+        }
+    }
 }
