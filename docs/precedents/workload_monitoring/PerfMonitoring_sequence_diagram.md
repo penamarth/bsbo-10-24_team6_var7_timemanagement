@@ -2,7 +2,8 @@
 <img width="643" height="338" alt="4be6e528-e20f-4a1c-9e0f-8e4f4c2e3c9a" src="https://github.com/user-attachments/assets/3dbcdb08-f05e-4a98-bcb4-35b37b4b3363" />
 <img width="1917" height="897" alt="1437bef8-4497-4366-a3c7-e49f153195f8" src="https://github.com/user-attachments/assets/45b1315c-d726-42a8-9ec3-69771e011b50" />
 
-```@startuml usecase-workload-monitoring
+```
+@startuml usecase-workload-monitoring
 left to right direction
 skinparam packageStyle rectangle
 skinparam usecase {
@@ -34,7 +35,8 @@ Manager --> UC2
 
 ### Диаграмма последовательности
 
-```@startuml sequence-workload-monitoring
+```
+@startuml sequence-workload-monitoring
 title UC2. Мониторинг загруженности — диаграмма последовательности
 autonumber
 hide footbox
