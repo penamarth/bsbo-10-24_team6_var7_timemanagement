@@ -1,5 +1,4 @@
-<img width="1843" height="2231" alt="jLXFJnjN4B_lfnXn0jNGIEaXeY9AHAC8gQU6I3taik0NiB1tqNfDomr3cZyA3LALzjYgIcwv6CSEniP6uXEy_Ghv9FtDl7sxRnTC4ga9KLY_dPatVtxpct7kD6C_YbkDkXVNuhgYXylVBP1-appJ_MIVz8dk9Fl97lx5WHxZPwBVwmdnaJxM4pdc0zt5KL-VYTI0Fkwz9jtJ0qY" src="https://github.com/user-attachments/assets/843d9d9a-09ba-45da-95f8-4cc9723d5207" />
-
+<img width="1841" height="2438" alt="diagram (2)" src="https://github.com/user-attachments/assets/886578c0-f37c-4d53-b476-ab80278b2dff" />
 
 ```plantuml
 @startuml
